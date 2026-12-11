@@ -1,6 +1,6 @@
 # Exoplanet Finder
 
-[Try the demo](./index.html)
+[Try the demo](https://theamanlab.github.io/kepler-exoplanet-finder/)
 
 On 987 held-out stars, the CNN detected 319 of 359 labeled candidates, with 74 false alarms.
 
@@ -55,3 +55,7 @@ metrics.json contains exact evaluation results. held_out_predictions.csv lists e
 - [AstroNet data preparation and published folded curves](https://github.com/google-research/exoplanet-ml/tree/master/exoplanet-ml/astronet)
 - [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) · table q1_q17_dr24_tce
 - [Kepler data at MAST](https://archive.stsci.edu/missions-and-data/kepler) · public calibrated long-cadence photometry
+
+## Automatic period search (v2)
+
+Run `python discover.py lightcurve.csv` with columns time (days) and flux (positive linear brightness). It detrends contiguous observations, uses box least squares to search 24,000 trial frequencies over 1–30 days, and scores the strongest dip with the trained CNN. Open the resulting observation.json in the demo. Override the interval with --min-period and --max-period. Period aliases, stellar variability and sparse coverage can produce false peaks. The evaluation above applies to classification with supplied ephemerides. Blind-search recovery on a representative sample has not been measured.
