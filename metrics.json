@@ -1,0 +1,54 @@
+{
+  "split": {
+    "train": {
+      "events": 12624,
+      "stars": 7891,
+      "candidates": 2889
+    },
+    "validation": {
+      "events": 1569,
+      "stars": 987,
+      "candidates": 352
+    },
+    "test": {
+      "events": 1544,
+      "stars": 987,
+      "candidates": 359
+    }
+  },
+  "best_epoch": 20,
+  "baseline": {
+    "threshold": 0.4511358192495692,
+    "roc_auc": 0.940717887239519,
+    "average_precision": 0.8040680147998098,
+    "precision": 0.7169811320754716,
+    "recall": 0.8467966573816156,
+    "confusion": [
+      [
+        1065,
+        120
+      ],
+      [
+        55,
+        304
+      ]
+    ]
+  },
+  "cnn": {
+    "threshold": 0.46599411964416504,
+    "roc_auc": 0.9722106648801758,
+    "average_precision": 0.8792097744351646,
+    "precision": 0.811704834605598,
+    "recall": 0.8885793871866295,
+    "confusion": [
+      [
+        1111,
+        74
+      ],
+      [
+        40,
+        319
+      ]
+    ]
+  }
+}

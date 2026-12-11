@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exoplanet Finder · Kepler</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b29;color:#e6edf4;font:16px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:5vh 5vw 8vh}h1{font:normal clamp(40px,7vw,76px)/1.05 Georgia,serif;margin:.16em 0}.sub,small{color:#aebfd0}label{display:block;margin:18px 0 5px}select,input{max-width:100%;font:inherit;color:inherit;background:#203248;padding:8px;border:1px solid #586c80;border-radius:5px}.card{background:#172839;border:1px solid #334858;border-radius:12px;padding:18px;margin:16px 0}.score{font-size:30px;color:#82e2c2;font-weight:650}h2{font-size:19px;margin:8px 0}canvas{display:block;width:100%;height:155px;background:#112232;border-radius:5px}p{margin:.5em 0}summary{cursor:pointer}output{display:block;color:#ffbd94}
+</style><main><small>KEPLER MISSION / TRANSIT CLASSIFICATION</small><h1>Exoplanet Finder</h1>
+<p class="sub">Inspect a repeating dip in starlight and score its shape with a trained convolutional network.</p>
+<label for="target">Observation</label><select id="target"></select>
+<div class="card" aria-live="polite"><div id="score" class="score"></div><div id="decision"></div><small id="truth"></small></div>
+<h2>Full orbit</h2><canvas id="global" aria-label="Normalized brightness across one folded orbit"></canvas><small>Orbital phase −0.5 to +0.5 · predicted transit centered</small>
+<h2>Transit close-up</h2><canvas id="local" aria-label="Normalized brightness close to the predicted transit"></canvas><small>Time increases left to right. Dashed line marks median brightness. Each plot scales independently.</small>
+<div class="card"><details><summary>Score your own observation</summary><p>Use the included Python tool to fold a time and flux CSV, then open its JSON here. You can also import AstroNet-format global_view and local_view arrays of 2,001 and 201 normalized brightness bins.</p><label for="upload">Folded observation (.json)</label><input id="upload" type="file" accept=".json,application/json"><output id="error"></output></details></div>
+<p class="sub">Scores rank previously identified periodic signals. The threshold was selected on validation stars. Follow-up observations are needed to confirm a planet.</p></main>
+<script>
+const examples=EXAMPLES_HERE, w=WEIGHTS_HERE, threshold=THRESHOLD_HERE;
+function features(view,group,k){
+ const bins=[];for(let i=0;i+group<=view.length;i+=group){let sum=0;for(let j=0;j<group;j++)sum+=Math.min(5,Math.max(-5,view[i+j]));bins.push(sum/group)}
+ const out=[],len=Math.floor((bins.length-4)/8);
+ for(let b=0;b<8;b++)for(let h=0;h<12;h++){let sum=0;for(let i=b*len;i<(b+1)*len;i++){let z=0;for(let t=0;t<5;t++)z+=bins[i+t]*k[t][h];sum+=Math.max(0,z)}out.push(sum/len)}return out;
+}
+function infer(e){const f=[...features(e.global_view,10,w[0]),...features(e.local_view,1,w[1])];let result=w[5][0];
+ for(let j=0;j<24;j++){let z=w[3][j];for(let i=0;i<f.length;i++)z+=f[i]*w[2][i][j];result+=Math.tanh(z)*w[4][j]}return 1/(1+Math.exp(-result))}
+const $=id=>document.getElementById(id);
+function plot(id,vals){const c=$(id),ratio=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;c.width=W*ratio;c.height=H*ratio;const ctx=c.getContext('2d');ctx.scale(ratio,ratio);
+ const min=Math.min(...vals,0),max=Math.max(...vals,0),y=v=>8+(max-v)/(max-min||1)*(H-16);
+ ctx.strokeStyle='#688091';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(0,y(0));ctx.lineTo(W,y(0));ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#82e2c2';ctx.beginPath();vals.forEach((v,i)=>{let x=i/(vals.length-1)*W;i?ctx.lineTo(x,y(v)):ctx.moveTo(x,y(v))});ctx.stroke()}
+function add(name){const o=document.createElement('option');o.textContent=name;$('target').append(o)}
+for(const e of examples)add((e.star===11442793?'Kepler-90 · archive example':'KIC '+e.star)+' · signal '+e.event);
+function draw(){const e=examples[$('target').selectedIndex],s=infer(e);$('score').textContent=s.toFixed(3)+' candidate score';$('decision').textContent=(s>=threshold?'Flagged for follow-up':'Below follow-up threshold')+' · threshold '+threshold.toFixed(3);
+ const labels={PC:'Planet candidate',AFP:'Astrophysical false positive',NTP:'Non-transiting phenomenon'};
+ $('truth').textContent=e.label?'Catalog label · '+labels[e.label]+(e.star===11442793?' · independently folded archive data':' · held-out test observation'):'Uploaded observation · catalog label unknown';
+ plot('global',e.global_view);plot('local',e.local_view)}
+$('target').onchange=draw;window.addEventListener('resize',draw);
+$('upload').onchange=async ev=>{try{const file=ev.target.files[0];if(!file)return;if(file.size>2000000)throw Error('File exceeds 2 MB.');const data=JSON.parse(await file.text());for(const [k,n] of [['global_view',2001],['local_view',201]])if(!Array.isArray(data[k])||data[k].length!==n||!data[k].every(Number.isFinite))throw Error('Expected finite global_view (2,001) and local_view (201) arrays.');examples.push({global_view:data.global_view,local_view:data.local_view});add(file.name);$('target').selectedIndex=examples.length-1;$('error').textContent='';draw()}catch(e){$('error').textContent=e.message}};draw();
+</script></html>
